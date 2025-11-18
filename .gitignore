@@ -1,0 +1,37 @@
+# 编译产物（必删，体积大且自动生成）
+Binaries/
+Intermediate/
+Build/
+DerivedDataCache/
+
+# 运行时缓存与日志（无需跟踪）
+Saved/
+Logs/
+
+# UE自动生成的IDE项目文件（会随代码变更自动更新，无需提交）
+*.sln
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+.vs/
+*.xcodeproj
+*.xcworkspace
+*.swp
+*.swo
+
+# 临时文件
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# 插件的临时文件（若项目包含Plugins目录）
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# 蓝图编译缓存（自动生成，无需跟踪）
+Content/**/*.uasset.bak
+Content/**/*.umap.bak
+
+# 打包输出目录（手动打包的产物，无需跟踪）
+Packaged/

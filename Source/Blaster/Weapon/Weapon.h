@@ -1,0 +1,73 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Components/SphereComponent.h"
+#include "Weapon.generated.h"
+
+UENUM(BlueprintType)//武器状态枚举
+enum class EWeaponState : uint8
+{
+	EWS_Initial UMETA(DisplayName = "Initial State"),
+	EWS_Equipped UMETA(DisplayName = "Equipped"),
+	EWS_Dropped UMETA(DisplayName = "Dropped"),
+
+	EWS_MAX UMETA(DisplayName = "DefaultMAX")
+};
+UCLASS()
+class BLASTER_API AWeapon : public AActor
+{
+	GENERATED_BODY()
+	
+public:	
+	// Sets default values for this actor's properties
+	AWeapon();
+	virtual void Tick(float DeltaTime) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	void ShowPickupWidget(bool bShowWidget);
+
+protected:
+	// Called when the game starts or when spawned
+	virtual void BeginPlay() override;
+
+	UFUNCTION()
+	virtual void OnSphereOverlap(//重叠事件函数
+		UPrimitiveComponent* OverlappedComponent,// 1. OverlappedComponent：当前触发重叠的组件（自己的组件）
+		AActor* OtherActor,						  // 2. OtherActor：与当前组件重叠的另一个Actor
+		UPrimitiveComponent* OtherComp,	          // 3. OtherComp：对方Actor上参与重叠的组件
+		int32 OtherBodyIndex,                    // 4. OtherBodyIndex：对方组件中碰撞体的索引（一个组件可能有多个碰撞体，如骨骼网格）
+		bool bFromSweep,                          // 5. bFromSweep：是否通过“扫描（Sweep）”触发（如角色移动扫描到重叠）
+		const FHitResult& SweepResult            //6.SweepResult：扫描结果（包含重叠位置、法线等信息，若bFromSweep为true有效）
+	);
+	UFUNCTION()
+	void OnSphereEndOverlap(//重叠事件结束函数
+		UPrimitiveComponent* OverlappedComponent,
+		AActor* OtherActor,
+		UPrimitiveComponent* OtherComp, 
+		int32 OtherBodyIndex
+	);
+
+private:
+	UPROPERTY(VisibleAnywhere, Category = "Weapon Properties")
+	USkeletalMeshComponent* WeaponMesh;//武器网格体
+
+	UPROPERTY(VisibleAnywhere, Category = "Weapon Properties")
+	class USphereComponent* AreaSphere;//球形组件，用于作为交互范围
+
+	UPROPERTY(ReplicatedUsing = OnRep_WeaponState, VisibleAnywhere, Category = "Weapon Property")
+	EWeaponState WeaponState;//武器状态属性
+
+	UFUNCTION()
+	void OnRep_WeaponState();
+
+	UPROPERTY(VisibleAnywhere, Category = "Weapon Property")
+	class UWidgetComponent* PickupWidget;//拾取提示文本组件
+
+	
+public:	
+	void SetWeaponState(EWeaponState State);// 函数设置武器状态
+	FORCEINLINE USphereComponent* GetAreaSphere() const { return AreaSphere; }
+
+};
