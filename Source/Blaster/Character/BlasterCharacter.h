@@ -4,16 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "Blaster/BlasterTypes/TurnInPlace.h"
 #include "BlasterCharacter.generated.h"
 
-DECLARE_LOG_CATEGORY_EXTERN(LogBlaster, Log, All);
+
 
 UCLASS()
 class BLASTER_API ABlasterCharacter : public ACharacter
 {
 	GENERATED_BODY()
-
-	
 
 public:
 	
@@ -22,6 +21,7 @@ public:
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;//用来指定复制哪些属性、复制条件，想要使用复制功能必须重写此函数
 	virtual void PostInitializeComponents() override;
+	void PlayFireMontage(bool bAiming);
 protected:
 	
 	virtual void BeginPlay() override;
@@ -35,6 +35,11 @@ protected:
 	void CrouchButtonPressed();
 	void AimButtonPressed();
 	void AimButtonReleased();
+	void AimOffset(float DeltaTime);
+	virtual void Jump() override;
+	void FireButtonPressed();
+	void FireButtonReleased();
+
 private:
 
 	UPROPERTY(VisibleAnyWhere, Category = Camera)
@@ -57,11 +62,24 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerEquipButtonPressed();//创建服务器rpc，客户端调用，服务器执行
+
+	float AO_Yaw;
+	float InterpAO_Yaw;
+	float AO_Pitch;
+	FRotator StartingAimRotation;
+
+	ETurningInPlace TurningInPlace;//转身枚举
+	void TurnInPlace(float DeltaTime);//计算转身方向
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	class UAnimMontage* FireWeaponMontage;
 	
 public:
 	void SetOverlappingWeapon(AWeapon* Weapon);//为overlapping weapon初始化设置变量
 	bool IsWeaponEquipped();
 	bool IsAiming();
-	
-
+	FORCEINLINE float GetAO_Yaw() const { return AO_Yaw; }//向外公开可以获取变量的函数
+	FORCEINLINE float GetAO_Pitch() const { return AO_Pitch; }
+	AWeapon* GetEquippedWeapon();//设置函数让其它类能够访问到角色装备的武器
+	FORCEINLINE ETurningInPlace GetTurningInPlace() const { return TurningInPlace; }
 };

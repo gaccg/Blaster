@@ -5,6 +5,10 @@
 #include "Components/WidgetComponent.h"
 #include "Blaster/Character/BlasterCharacter.h"
 #include "Net/UnrealNetwork.h"
+#include "Animation/AnimationAsset.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Casing.h"
+#include "Engine/SkeletalMeshSocket.h"
 // Sets default values
 AWeapon::AWeapon()
 {
@@ -110,6 +114,34 @@ void AWeapon::ShowPickupWidget(bool bShowWidget)
 	if (PickupWidget)
 	{
 		PickupWidget->SetVisibility(bShowWidget);//以布尔值控制是否显示拾取小组件
+	}
+}
+
+void AWeapon::Fire(const FVector& HitTarget)
+{
+
+	if (FireAnimation)
+	{
+		WeaponMesh->PlayAnimation(FireAnimation, false);//播放动画片段
+	}
+
+	if (CasingClass)
+	{
+		const USkeletalMeshSocket* AmmoEjectSocket = WeaponMesh->GetSocketByName(FName("AmmoEject"));//获取武器枪口插槽
+		if (AmmoEjectSocket)
+		{
+			FTransform SocketTransform = AmmoEjectSocket->GetSocketTransform(WeaponMesh);//获取插槽变换矩阵
+		
+			UWorld* World = GetWorld();//UWorld是 UE 中管理 Actor 生成、关卡逻辑、时间的核心对象，所有SpawnActor操作必须通过UWorld执行。
+			if (World)
+			{
+				World->SpawnActor < ACasing >(
+					CasingClass,//指定要生成的抛射物类（蓝图可配置的TSubclassOf<AProjectile>）
+					SocketTransform.GetLocation(),//抛射物的生成位置（枪口插槽的世界位置）
+					SocketTransform.GetRotation().Rotator()//抛射物的生成旋转（指向目标的方向）
+				);
+			}
+		}
 	}
 }
 

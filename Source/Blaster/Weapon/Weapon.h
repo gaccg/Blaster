@@ -27,9 +27,9 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	void ShowPickupWidget(bool bShowWidget);
-
+	virtual void Fire(const FVector& HitTarget);
 protected:
-	// Called when the game starts or when spawned
+	
 	virtual void BeginPlay() override;
 
 	UFUNCTION()
@@ -65,9 +65,13 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Weapon Property")
 	class UWidgetComponent* PickupWidget;//拾取提示文本组件
 
-	
+	UPROPERTY(EditAnywhere, Category = "Weapon Property")
+	class UAnimationAsset* FireAnimation;
+
+	UPROPERTY(EditAnywhere)
+	TSubclassOf<class ACasing> CasingClass;
 public:	
 	void SetWeaponState(EWeaponState State);// 函数设置武器状态
 	FORCEINLINE USphereComponent* GetAreaSphere() const { return AreaSphere; }
-
+	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return WeaponMesh; }//设置其他类访问武器骨骼网格体的接口函数
 };

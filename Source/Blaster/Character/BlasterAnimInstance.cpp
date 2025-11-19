@@ -5,6 +5,7 @@
 #include "BlasterCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Blaster/Weapon/Weapon.h"
 
 void UBlasterAnimInstance::NativeInitializeAnimation()
 {
@@ -29,9 +30,11 @@ void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)
 
 	bIsInAir = BlasterCharacter->GetCharacterMovement()->IsFalling();
 	bIsAccelerating = BlasterCharacter->GetCharacterMovement()->GetCurrentAcceleration().Size() > 0.f ? true : false;
-	bWeaponEquipped = BlasterCharacter->IsWeaponEquipped();//获取角色是否装备了武器
+	bWeaponEquipped = BlasterCharacter->IsWeaponEquipped();//判断角色是否装备了武器
+	EquippedWeapon = BlasterCharacter->GetEquippedWeapon();//获取角色装备的武器信息
 	bIsCrouched = BlasterCharacter->bIsCrouched;//获取下蹲状态
 	bAiming = BlasterCharacter->IsAiming();//获取瞄准状态
+	TurningInPlace = BlasterCharacter->GetTurningInPlace();
 
 	FRotator AimRotation = BlasterCharacter->GetBaseAimRotation();//获取基础瞄准旋转
 	FRotator MovementRotation = UKismetMathLibrary::MakeRotFromX(BlasterCharacter->GetVelocity());
@@ -45,4 +48,18 @@ void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	const float Target = Delta.Yaw / DeltaTime;
 	const float Interp = FMath::FInterpTo(Lean, Target, DeltaTime, 6.f);//插值
 	Lean = FMath::Clamp(Interp, -90.f, 90.f);//限制区间
+
+	AO_Yaw = BlasterCharacter->GetAO_Yaw();
+	AO_Pitch = BlasterCharacter->GetAO_Pitch();
+
+	if (bWeaponEquipped && EquippedWeapon && EquippedWeapon->GetWeaponMesh() && BlasterCharacter->GetMesh())//只有装备了武器，武器不为空，武器网格不为空，角色网格不为空，才可以为角色的左手设置fk，让角色的左手放置到正确的位置
+	{
+		LeftHandTransform = EquippedWeapon->GetWeaponMesh()->GetSocketTransform(FName("LeftHandSocket"), ERelativeTransformSpace::RTS_World);//获取武器网格上左手插槽的位置，赋值到变量
+		FVector OutPosotion;
+		FRotator OutRotation;
+		BlasterCharacter->GetMesh()->TransformToBoneSpace(FName("hand_r"), LeftHandTransform.GetLocation(), FRotator::ZeroRotator, OutPosotion, OutRotation);//将世界空间转换成相对于右手骨骼的骨骼空间
+		LeftHandTransform.SetLocation(OutPosotion);//设置位置
+		LeftHandTransform.SetRotation(FQuat(OutRotation));//设置旋转
+
+	}
 }
