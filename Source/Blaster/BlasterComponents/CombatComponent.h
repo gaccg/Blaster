@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-
+#include "Blaster/HUD/BlasterHUD.h"
 #include "CombatComponent.generated.h"
 
 #define TRACE_LENGTH 80000
@@ -45,8 +45,12 @@ protected:
 
 	void TraceUnderCrosshairs(FHitResult& TraceHitResult);
 
+	void SetHUDCrosshairs(float DeltaTime);
+
 private:
 	class ABlasterCharacter* Character;
+	class ABlasterPlayerController* Controller;
+	class ABlasterHUD* HUD;
 
 	UPROPERTY(ReplicatedUsing = OnRep_EquippedWeapon)
 	AWeapon* EquippedWeapon;
@@ -61,6 +65,28 @@ private:
 	float AimWalkSpeed;
 
 	bool bFireButtonPressed;
+
+	//界面和准星
+	float CrosshairVelocityFactor;//准星扩散系数,与速度相关
+	float CrosshairInAirFactor;//在空中
+	float CrosshairAimFactor;//在瞄准
+	float CrosshairShootingFactor;//在射击
+
+	FVector HitTarget;
+
+	FHUDPackage HUDPackage;
+	//瞄准与视野
+	float DefaultFOV;
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	float ZoomedFOV = 30.f;
+
+	float CurrentFOV;
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	float ZoomInterpSpeed = 20.f;
+
+	void InterpFOV(float DeltaTime);
 
 public:	
 

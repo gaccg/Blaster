@@ -16,6 +16,7 @@ public:
 	AProjectile();
 	virtual void Tick(float DeltaTime) override;
 	virtual void Destroyed() override;//服务器调用此函数时会自动同步到客户端，因此可以在此函数内执行播放特效，而不是用多播rpc
+	
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
