@@ -23,12 +23,16 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;//用来指定复制哪些属性、复制条件，想要使用复制功能必须重写此函数
 	virtual void PostInitializeComponents() override;
 	void PlayFireMontage(bool bAiming);
-	
-	UFUNCTION(NetMulticast, Unreliable)
-	void MulticastHit();
+	void PlayElimMontage();
+	virtual void OnRep_ReplicatedMovement() override;//当actor移动时调用此函数
+	void Elim();
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastElim();
 protected:
 	
 	virtual void BeginPlay() override;
+
+	void UpdateHUDHealth();
 
 	//输入操作函数
 	void MoveForward(float Value);
@@ -40,10 +44,15 @@ protected:
 	void AimButtonPressed();
 	void AimButtonReleased();
 	void AimOffset(float DeltaTime);
+	void CalculateAO_Pitch();
+	void SimProxiesTurn();
 	virtual void Jump() override;
 	void FireButtonPressed();
 	void FireButtonReleased();
+
 	void PlayHitReactMontage();
+	UFUNCTION()
+	void ReceiveDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, class AController* InstigatorController, AActor* DamageCauser);
 private:
 
 	UPROPERTY(VisibleAnyWhere, Category = Camera)
@@ -81,13 +90,42 @@ private:
 	UPROPERTY(EditAnywhere, Category = Combat)
 	UAnimMontage* HitReactMontage;
 
-	
+	UPROPERTY(EditAnywhere, Category = Combat)
+	UAnimMontage* ElimMontage;
 
 	void HideCameraIfCharacterClose();
 
 	UPROPERTY(EditAnywhere)
-	float CameraThreshold = 200.f;//判定隐藏角色的阈值
+	float CameraThreshold = 200.f;//判定摄像机与角色距离多远，确定隐藏角色的阈值
+
+	bool bRotateRootBone;
+	float TurnThreshold = 0.5f;
+	FRotator ProxyRotationLastFrame;
+	FRotator ProxyRotation;
+	float ProxyYaw;//代理角色的偏航
+	float TimeSinceLastMovementReplication;//记录角色距离上次移动的时间
+	float CalculateSpeed();
+
+	//玩家生命值
+
+	UPROPERTY(EditAnywhere, Category = "Play Stats")
+	float MaxHealth = 100.f;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Health, VisibleAnywhere, Category = "Play Stats")
+	float Health = 100.f;
+
+	UFUNCTION()
+	void OnRep_Health();
 	
+	class ABlasterPlayerController* BlasterPlayerController;
+
+	bool bElimmed = false;
+
+	FTimerHandle ElimTimer;
+	UPROPERTY(EditDefaultsOnly)
+	float ElimDelay = 3.f;
+	void ElimTimerFinished();
+
 public:
 	void SetOverlappingWeapon(AWeapon* Weapon);//为overlapping weapon初始化设置变量
 	bool IsWeaponEquipped();
@@ -98,4 +136,6 @@ public:
 	FORCEINLINE ETurningInPlace GetTurningInPlace() const { return TurningInPlace; }
 	FVector GetHitTarget() const;
 	FORCEINLINE UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+	FORCEINLINE bool ShouldRotateRootBone() const { return bRotateRootBone; }
+	FORCEINLINE bool IsElimmed() const { return bElimmed; }
 };

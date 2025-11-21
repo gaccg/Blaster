@@ -52,6 +52,13 @@ public:
 
 	UPROPERTY(EditAnywhere)
 	float ZoomInterpSpeed = 20.f;
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	bool bAutomatic = true;//是否能够全自动开火
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	float FireDelay = 0.15;//开火间隔
+
 protected:
 	
 	virtual void BeginPlay() override;

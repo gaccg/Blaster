@@ -34,7 +34,9 @@ void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)
 	EquippedWeapon = BlasterCharacter->GetEquippedWeapon();//获取角色装备的武器信息
 	bIsCrouched = BlasterCharacter->bIsCrouched;//获取下蹲状态
 	bAiming = BlasterCharacter->IsAiming();//获取瞄准状态
-	TurningInPlace = BlasterCharacter->GetTurningInPlace();
+	TurningInPlace = BlasterCharacter->GetTurningInPlace();//获取角色转身状态
+	bRotateRootBone = BlasterCharacter->ShouldRotateRootBone();//获取是否旋转角色根骨骼
+	bElimmed = BlasterCharacter->IsElimmed();
 
 	FRotator AimRotation = BlasterCharacter->GetBaseAimRotation();//获取基础瞄准旋转
 	FRotator MovementRotation = UKismetMathLibrary::MakeRotFromX(BlasterCharacter->GetVelocity());

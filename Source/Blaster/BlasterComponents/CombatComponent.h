@@ -37,6 +37,8 @@ protected:
 
 	void FireButtonPressed(bool bPressed);
 
+	void Fire();
+
 	UFUNCTION(Server, Reliable)
 	void ServerFire(const FVector_NetQuantize& TraceHitTarget);//只在服务器上执行(FVector_NetQuantize数据类型，为了减少带宽而优化设计的数据类型，作用是压缩、降低精度，即四舍五入）
 
@@ -88,6 +90,13 @@ private:
 
 	void InterpFOV(float DeltaTime);
 
+	//全自动开火
+	FTimerHandle FireTimer;
+
+	bool bCanFire = true;
+
+	void StartFireTimer();
+	void FireTimerFinished();
 public:	
 
 };

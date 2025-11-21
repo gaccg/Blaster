@@ -21,6 +21,9 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	UPROPERTY(EditAnywhere)
+	float Damage = 20.f;//默认伤害
+
 	UFUNCTION()
 	virtual void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 private:
@@ -41,6 +44,8 @@ private:
 
 	UPROPERTY(EditAnywhere)
 	class USoundCue* ImpactSound;//声音变量，用来存储子弹命中时的音效
+
+	
 
 public:	
 	

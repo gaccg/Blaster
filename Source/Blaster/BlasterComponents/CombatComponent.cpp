@@ -11,8 +11,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "DrawDebugHelpers.h"
 #include "Blaster/PlayerController/BlasterPlayerController.h"
-
 #include "Camera/CameraComponent.h"
+#include "TimerManager.h"
 // Sets default values for this component's properties
 UCombatComponent::UCombatComponent()
 {
@@ -22,6 +22,7 @@ UCombatComponent::UCombatComponent()
 
 	BaseWalkSpeed = 600.f;
 	AimWalkSpeed = 450.f;
+	bCanFire = true;
 }
 
 void UCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -181,16 +182,46 @@ void UCombatComponent::OnRep_EquippedWeapon()
 void UCombatComponent::FireButtonPressed(bool bPressed)
 {
 	bFireButtonPressed = bPressed;
+	
 	if(bFireButtonPressed)
 	{
-		FHitResult HitResult;
-		TraceUnderCrosshairs(HitResult);
-		ServerFire(HitResult.ImpactPoint);//申请调用服务器执行开火相关逻辑
+		Fire();
+	}
+}
 
+void UCombatComponent::Fire()
+{
+	if (bCanFire && EquippedWeapon)//注意要在有武器并且可以开火的条件下进行后续逻辑。如何没有装备武器按下开火，会导致bCanFire = false，后续代码
+	{
+		bCanFire = false;
+	
+		ServerFire(HitTarget);//申请调用服务器执行开火相关逻辑
 		if (EquippedWeapon)
 		{
-			CrosshairShootingFactor = 0.6f;
+			CrosshairShootingFactor = 0.75f;
 		}
+		StartFireTimer();
+	}
+}
+
+void UCombatComponent::StartFireTimer()
+{
+	if (EquippedWeapon == nullptr || Character == nullptr) return;
+	Character->GetWorldTimerManager().SetTimer(
+		FireTimer,
+		this,
+		&UCombatComponent::FireTimerFinished,
+		EquippedWeapon->FireDelay
+	);
+}
+
+void UCombatComponent::FireTimerFinished()
+{
+	if (EquippedWeapon == nullptr) return;
+	bCanFire = true;
+	if (bFireButtonPressed && EquippedWeapon->bAutomatic)
+	{
+		Fire();
 	}
 }
 
