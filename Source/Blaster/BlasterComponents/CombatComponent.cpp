@@ -128,7 +128,6 @@ void UCombatComponent::SetHUDCrosshairs(float DeltaTime)
 			HUDPackage.CrosshairSpread = 0.5f + CrosshairVelocityFactor + CrosshairInAirFactor - CrosshairAimFactor + CrosshairShootingFactor;
 			HUD->SetHUDPackage(HUDPackage);
 		}
-
 	}
 }
 
@@ -174,8 +173,14 @@ void UCombatComponent::OnRep_EquippedWeapon()
 {
 	if (EquippedWeapon && Character)//如果装备了武器，角色朝向就始终朝向摄像机看的方向
 	{
-	Character->GetCharacterMovement()->bOrientRotationToMovement = false;//关闭将旋转朝向运动
-	Character->bUseControllerRotationYaw = true;//使用控制器yaw旋转
+		EquippedWeapon->SetWeaponState(EWeaponState::EWS_Equipped);//设置武器状态为已被装备
+		const USkeletalMeshSocket* HandSocket = Character->GetMesh()->GetSocketByName(FName("RightHandSocket"));//获取手部插槽
+		if (HandSocket)//判断手部插槽是否为空
+		{
+			HandSocket->AttachActor(EquippedWeapon, Character->GetMesh());//将武器附着到手部插槽上
+		}
+		Character->GetCharacterMovement()->bOrientRotationToMovement = false;//关闭将旋转朝向运动
+		Character->bUseControllerRotationYaw = true;//使用控制器yaw旋转
 	}
 }
 

@@ -37,6 +37,7 @@ private:
 	UPROPERTY(EditAnywhere)
 	class UParticleSystem* Tracer;//粒子系统，用来模拟子弹飞行轨迹
 
+	UPROPERTY()
 	class UParticleSystemComponent* TracerComponent;
 
 	UPROPERTY(EditAnywhere)

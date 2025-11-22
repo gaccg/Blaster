@@ -15,6 +15,9 @@ class BLASTER_API ABlasterPlayerController : public APlayerController
 	GENERATED_BODY()
 public:
 	void SetHUDHealth(float Health, float MaxHealth);
+	void SetHUDScore(float Score);
+	void SetHUDDefeats(int32 Defeats);
+	virtual void OnPossess(APawn* InPawn);
 protected:
 	virtual void BeginPlay() override;
 private:

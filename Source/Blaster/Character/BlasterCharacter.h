@@ -6,8 +6,8 @@
 #include "GameFramework/Character.h"
 #include "Blaster/BlasterTypes/TurnInPlace.h"
 #include "Blaster/Interfaces/InteractWithCrosshairsInterface.h"//接口类
+#include "Components/TimelineComponent.h"
 #include "BlasterCharacter.generated.h"
-
 
 
 UCLASS()
@@ -28,6 +28,7 @@ public:
 	void Elim();
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastElim();
+	virtual void Destroyed() override;
 protected:
 	
 	virtual void BeginPlay() override;
@@ -53,6 +54,8 @@ protected:
 	void PlayHitReactMontage();
 	UFUNCTION()
 	void ReceiveDamage(AActor* DamagedActor, float Damage, const UDamageType* DamageType, class AController* InstigatorController, AActor* DamageCauser);
+	//轮询所有相关类并初始化HUD
+	void PollInit();
 private:
 
 	UPROPERTY(VisibleAnyWhere, Category = Camera)
@@ -117,6 +120,7 @@ private:
 	UFUNCTION()
 	void OnRep_Health();
 	
+	UPROPERTY()
 	class ABlasterPlayerController* BlasterPlayerController;
 
 	bool bElimmed = false;
@@ -126,6 +130,36 @@ private:
 	float ElimDelay = 3.f;
 	void ElimTimerFinished();
 
+	//溶解效果
+	UPROPERTY(VisibleAnywhere )
+	UTimelineComponent* DissolveTimeline;//时间线组件
+
+	FOnTimelineFloat DissolveTrack;//浮点型轨道，是一个动态委托
+	UPROPERTY(EditAnywhere)
+	UCurveFloat* DissolveCurve;//曲线 
+
+	UFUNCTION()
+	void UpdateDissolveMaterial(float DissolveValue);//用于接收更新值的回调
+	void StartDissolve();
+
+	UPROPERTY(VisibleAnywhere, Category = Elim) 
+	UMaterialInstanceDynamic* DynamicDissolveMaterialInstance;//运行时可动态改变的动态材质实例
+
+	UPROPERTY(EditAnywhere, Category = Elim)
+	UMaterialInstance* DissolveMaterialInstance;//材质实例
+
+	//淘汰机器人
+	UPROPERTY(EditAnywhere)
+	UParticleSystem* ElimBotEffect;//是一个容器,定义粒子效果的静态配置参数
+
+	UPROPERTY(VisibleAnywhere)
+	UParticleSystemComponent* ElimBotComponent;//是载体,将UParticleSystem资源实例化到场景中
+
+	UPROPERTY(EditAnywhere)
+	class USoundCue* ElimBotSound;
+
+	UPROPERTY()
+	class ABlasterPlayerState* BlasterPlayerState;
 public:
 	void SetOverlappingWeapon(AWeapon* Weapon);//为overlapping weapon初始化设置变量
 	bool IsWeaponEquipped();
@@ -138,4 +172,6 @@ public:
 	FORCEINLINE UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 	FORCEINLINE bool ShouldRotateRootBone() const { return bRotateRootBone; }
 	FORCEINLINE bool IsElimmed() const { return bElimmed; }
+	FORCEINLINE float GetHealth() const{ return Health; }
+	FORCEINLINE float GetMaxHealth() const{ return MaxHealth; }
 };

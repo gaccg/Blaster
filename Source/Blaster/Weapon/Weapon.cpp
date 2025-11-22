@@ -94,7 +94,19 @@ void AWeapon::SetWeaponState(EWeaponState State)
 	{
 	case EWeaponState::EWS_Equipped:
 		ShowPickupWidget(false);//拾取武器后关闭拾取小部件
-		AreaSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);//关闭碰撞
+		AreaSphere->SetCollisionEnabled(ECollisionEnabled::NoCollision);//交互范围关闭碰撞
+		WeaponMesh->SetSimulatePhysics(false);//关闭武器网格物理模拟
+		WeaponMesh->SetEnableGravity(false);//关闭武器重力模拟 
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);//关闭武器碰撞
+		break;
+	case EWeaponState::EWS_Dropped:
+		if (HasAuthority())
+		{
+			AreaSphere->SetCollisionEnabled(ECollisionEnabled::QueryOnly);//交互范围开启查询通道
+		}
+		WeaponMesh->SetSimulatePhysics(true);//开启武器网格物理模拟
+		WeaponMesh->SetEnableGravity(true);//开启武器重力模拟
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);//开启武器碰撞
 		break;
 	}
 }
@@ -105,6 +117,14 @@ void AWeapon::OnRep_WeaponState()
 	{
 	case EWeaponState::EWS_Equipped:
 		ShowPickupWidget(false);
+		WeaponMesh->SetSimulatePhysics(false);//关闭武器网格物理模拟
+		WeaponMesh->SetEnableGravity(false);//关闭武器重力模拟 
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);//关闭武器碰撞
+		break;
+	case EWeaponState::EWS_Dropped:
+		WeaponMesh->SetSimulatePhysics(true);//开启武器网格物理模拟
+		WeaponMesh->SetEnableGravity(true);//开启武器重力模拟
+		WeaponMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);//开启武器碰撞
 		break;
 	}
 }
@@ -143,6 +163,14 @@ void AWeapon::Fire(const FVector& HitTarget)
 			}
 		}
 	}
+}
+
+void AWeapon::Dropped()
+{
+	SetWeaponState(EWeaponState::EWS_Dropped);
+	FDetachmentTransformRules DetachRules(EDetachmentRule::KeepWorld, true);//创建分离设置
+	WeaponMesh->DetachFromComponent(DetachRules);//将武器网格从附加状态分离
+	SetOwner(nullptr);//武器拥有者指针置空
 }
 
 
