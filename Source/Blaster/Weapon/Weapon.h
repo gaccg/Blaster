@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Components/SphereComponent.h"
+#include "WeaponTypes.h"
 #include "Weapon.generated.h"
 
 UENUM(BlueprintType)//武器状态枚举
@@ -28,8 +29,10 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	void ShowPickupWidget(bool bShowWidget);
 	virtual void Fire(const FVector& HitTarget);
+	virtual void OnRep_Owner() override;
+	void SetHUDAmmo();
 	void Dropped();
-
+	void AddAmmo(int32 AmmoToAdd);
 	//武器准星纹理变量
 	UPROPERTY(EditAnywhere, Category = "Crosshairs")
 	class UTexture2D* CrosshairsCenter;
@@ -58,6 +61,9 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = Combat)
 	float FireDelay = 0.15;//开火间隔
+
+	UPROPERTY(EditAnywhere)
+	class USoundCue* EquipSound;//装备武器音效
 
 protected:
 	
@@ -102,8 +108,25 @@ private:
 	UPROPERTY(EditAnywhere)
 	TSubclassOf<class ACasing> CasingClass;
 
-	
+	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_Ammo)
+	int32 Ammo;//弹药数量
 
+	UFUNCTION()
+	void OnRep_Ammo();
+
+	void SpendRound();//消耗弹药函数
+
+	UPROPERTY(EditAnywhere)
+	int32 MagCapacity;//弹夹容量
+
+	UPROPERTY()
+	class ABlasterCharacter* BlasterOwnerCharacter;
+
+	UPROPERTY()
+	class ABlasterPlayerController* BlasterOwnerController;
+
+	UPROPERTY(EditAnywhere)
+	EWeaponTypes WeaponType;//在蓝图选择武器类型
 
 public:	
 	void SetWeaponState(EWeaponState State);// 函数设置武器状态
@@ -111,4 +134,8 @@ public:
 	FORCEINLINE USkeletalMeshComponent* GetWeaponMesh() const { return WeaponMesh; }//设置其他类访问武器骨骼网格体的接口函数
 	FORCEINLINE float GetZoomedFOV() const { return ZoomedFOV; }
 	FORCEINLINE float GetZoomInterpSpeed() const { return ZoomInterpSpeed; }
+	bool IsEmpty();
+	FORCEINLINE EWeaponTypes GetWeaponType() const { return WeaponType; }
+	FORCEINLINE int32 GetAmmo() const { return Ammo; }
+	FORCEINLINE int32 GetMagCapacity() const { return MagCapacity; }
 };

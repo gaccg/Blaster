@@ -13,6 +13,7 @@
 #include "Blaster/PlayerController/BlasterPlayerController.h"
 #include "Camera/CameraComponent.h"
 #include "TimerManager.h"
+#include "Sound/SoundCue.h"
 // Sets default values for this component's properties
 UCombatComponent::UCombatComponent()
 {
@@ -31,6 +32,10 @@ void UCombatComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 
 	DOREPLIFETIME(UCombatComponent, EquippedWeapon);
 	DOREPLIFETIME(UCombatComponent, bAiming);
+	DOREPLIFETIME_CONDITION(UCombatComponent, CarriedAmmo, COND_OwnerOnly);//´Ë±äÁ¿Ö»¸´ÖÆ¸øÓµÓĞËüµÄ¿Í»§¶Ë 
+	DOREPLIFETIME(UCombatComponent, CombatState);
+	
+
 }
 
 // Called when the game starts
@@ -47,7 +52,11 @@ void UCombatComponent::BeginPlay()
 			DefaultFOV = Character->GetFollowCamera()->FieldOfView;
 			CurrentFOV = DefaultFOV;
 		}
-	}
+		if (Character->HasAuthority())
+		{
+			InitializeCarriedAmmo();
+		}
+	}	
 }
 
 void UCombatComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
@@ -79,7 +88,6 @@ void UCombatComponent::SetHUDCrosshairs(float DeltaTime)
 
 		if (HUD)
 		{
-			
 			if (EquippedWeapon)
 			{
 				//»ñÈ¡ÎäÆ÷ÖĞµÄ×¼ĞÇÎÆÀí
@@ -96,7 +104,6 @@ void UCombatComponent::SetHUDCrosshairs(float DeltaTime)
 				HUDPackage.CrosshairsRight = nullptr;
 				HUDPackage.CrosshairsTop = nullptr;
 				HUDPackage.CrosshairsBottom = nullptr;
-				
 			}
 
 			//¼ÆËã×¼ĞÇÀ©É¢
@@ -168,7 +175,6 @@ void UCombatComponent::ServerSetAiming_Implementation(bool bIsAiming)
 	}
 }
 
-
 void UCombatComponent::OnRep_EquippedWeapon()
 {
 	if (EquippedWeapon && Character)//Èç¹û×°±¸ÁËÎäÆ÷£¬½ÇÉ«³¯Ïò¾ÍÊ¼ÖÕ³¯ÏòÉãÏñ»ú¿´µÄ·½Ïò
@@ -181,6 +187,15 @@ void UCombatComponent::OnRep_EquippedWeapon()
 		}
 		Character->GetCharacterMovement()->bOrientRotationToMovement = false;//¹Ø±Õ½«Ğı×ª³¯ÏòÔË¶¯
 		Character->bUseControllerRotationYaw = true;//Ê¹ÓÃ¿ØÖÆÆ÷yawĞı×ª
+
+		if (EquippedWeapon->EquipSound)//²¥·Å×°±¸ÒôĞ§ 
+		{
+			UGameplayStatics::PlaySoundAtLocation(
+				this,
+				EquippedWeapon->EquipSound,
+				Character->GetActorLocation()
+			);
+		}
 	}
 }
 
@@ -196,7 +211,7 @@ void UCombatComponent::FireButtonPressed(bool bPressed)
 
 void UCombatComponent::Fire()
 {
-	if (bCanFire && EquippedWeapon)//×¢ÒâÒªÔÚÓĞÎäÆ÷²¢ÇÒ¿ÉÒÔ¿ª»ğµÄÌõ¼şÏÂ½øĞĞºóĞøÂß¼­¡£ÈçºÎÃ»ÓĞ×°±¸ÎäÆ÷°´ÏÂ¿ª»ğ£¬»áµ¼ÖÂbCanFire = false£¬ºóĞø´úÂë
+	if (CanFire() && EquippedWeapon)//×¢ÒâÒªÔÚÓĞÎäÆ÷²¢ÇÒ¿ÉÒÔ¿ª»ğµÄÌõ¼şÏÂ½øĞĞºóĞøÂß¼­¡£ÈçºÎÃ»ÓĞ×°±¸ÎäÆ÷°´ÏÂ¿ª»ğ£¬»áµ¼ÖÂbCanFire = false£¬ºóĞø´úÂëÎŞ·¨½øĞĞ£¬µ¼ÖÂbCanFire = false±»¿¨ËÀµ½Õâ¸ö×´Ì¬
 	{
 		bCanFire = false;
 	
@@ -228,6 +243,123 @@ void UCombatComponent::FireTimerFinished()
 	{
 		Fire();
 	}
+	if (EquippedWeapon->IsEmpty())
+	{
+		Reload();
+	}
+}
+
+bool UCombatComponent::CanFire()
+{
+	if(EquippedWeapon == nullptr) return false;
+	return !EquippedWeapon->IsEmpty() && bCanFire && CombatState == ECombatState::ECS_Unoccupied;
+}
+
+void UCombatComponent::OnRep_CarriedAmmo()
+{
+	Controller = Controller == nullptr ? Cast<ABlasterPlayerController>(Character->Controller) : Controller;
+	if (Controller)
+	{
+		Controller->SetHUDCarriedAmmo(CarriedAmmo);
+	}
+}
+
+void UCombatComponent::InitializeCarriedAmmo()
+{
+	CarriedAmmoMap.Emplace(EWeaponTypes::EWT_AssaultRifle, StartingARAmmo);
+	/*Add(Key, Value)£º²åÈë¼üÖµ¶Ô£»Èô¼üÒÑ´æÔÚ£¬¸²¸Ç¾ÉÖµ²¢·µ»Øfalse£¬·ñÔò·µ»Øtrue¡£
+	Emplace(KeyArgs..., ValueArgs...)£ºÖ±½Ó¹¹ÔìÔªËØ£¨±ÜÃâ¿½±´£©£»Èô¼üÒÑ´æÔÚ£¬²»ĞŞ¸Ä²¢·µ»Øfalse£¬·ñÔò·µ»Øtrue£¨¸ü¸ßĞ§£©¡£
+	AddUnique(Key, Value)£º½öµ±¼ü²»´æÔÚÊ±²åÈë£¬´æÔÚÔò·µ»Øfalse£¨²»¸²¸Ç£©¡£*/
+}
+
+void UCombatComponent::OnRep_CombatState()
+{
+	switch (CombatState)
+	{
+	case ECombatState::ECS_Unoccupied:
+		if (bFireButtonPressed)
+		{
+			Fire();
+		}
+		break;
+	case ECombatState::ECS_Reloading:
+		HandReload();
+		break;
+	case ECombatState::ECS_MAX:
+		break;
+	default:
+		break;
+	}
+}
+
+
+void UCombatComponent::Reload()
+{
+	if (CarriedAmmo > 0 && CombatState != ECombatState::ECS_Reloading)//ÏÈÅĞ¶ÏÊÇ·ñÓĞµ¯Ò©£¬Èç¹ûÃ»ÓĞµ¯Ò©¾Í²»ĞèÒªÏò·şÎñÆ÷·¢ËÍrpc£¬ÓÅ»¯ĞÔÄÜ
+	{
+		ServerReload();
+	}
+}
+
+void UCombatComponent::ServerReload_Implementation()
+{
+	if (Character == nullptr || EquippedWeapon == nullptr) return;
+
+	CombatState = ECombatState::ECS_Reloading;//´¥·¢»Øµ÷º¯ÊıOnRep_CombatState
+	HandReload();
+}
+
+void UCombatComponent::HandReload()
+{
+	Character->PlayReloadMontage();
+}
+
+int32 UCombatComponent::AmountToReload()
+{
+	if (EquippedWeapon == nullptr) return 0;
+	int32 RoomInMag = EquippedWeapon->GetMagCapacity() - EquippedWeapon->GetAmmo();//µ¯¼ĞÈİÁ¿¼õÈ¥µ¯¼ĞÄÚµÄ×Óµ¯ÊıÁ¿£¬»ñµÃÄÜ×°¶àÉÙ×Óµ¯
+	if (CarriedAmmoMap.Contains(EquippedWeapon->GetWeaponType()))
+	{
+		int32 AmountCarried = CarriedAmmoMap[EquippedWeapon->GetWeaponType()];
+		int32 Least = FMath::Min(AmountCarried, RoomInMag);//´ÓĞ¯´øµÄµ¯Ò©Á¿ºÍµ¯¼ĞÊ£ÓàÈİÁ¿ÖĞÈ¡×îĞ¡Öµ£¬¾ÍÊÇÊµ¼Ê×°Ìî×Óµ¯Êı
+		return FMath::Clamp(RoomInMag, 0, Least);
+	}
+	return 0;
+}
+
+void UCombatComponent::FinishReloading()//ÃÉÌ«Ææ¶¯»­Í¨Öªµ÷ÓÃµÄº¯Êı£¬ÔÚ¶¯»­ÉÏÌí¼ÓÍ¨Öª£¬ÔÚ¶¯»­Í¼±íÉÏµ÷ÓÃ
+{
+	if (Character == nullptr) return;
+	if (Character->HasAuthority())
+	{
+		CombatState = ECombatState::ECS_Unoccupied;
+		UpdateAmmoValues();
+	}
+	if (bFireButtonPressed)//Íê³É»»µ¯¶¯»­Ê±£¬¼ì²é¿ª»ğ°´Å¥ÊÇ·ñ»¹ÔÚ°´ÏÂ£¬Èô°´ÏÂÔò³¢ÊÔ¿ª»ğ
+	{
+		Fire();
+	}
+}
+
+void UCombatComponent::UpdateAmmoValues()
+{
+	if (EquippedWeapon == nullptr) return;
+
+	int32 ReloadAmount = AmountToReload();// »ñÈ¡Êµ¼Ê×°µ¯ÊıÁ¿
+
+	if (CarriedAmmoMap.Contains(EquippedWeapon->GetWeaponType()))
+	{
+		CarriedAmmoMap[EquippedWeapon->GetWeaponType()] -= ReloadAmount;//´ÓĞ¯´øµÄÏàÓ¦ÎäÆ÷ÀàĞÍµÄ×Óµ¯ÊıÁ¿ÖĞ¼õÈ¥×°Ìî×Óµ¯µÄÊıÁ¿
+		CarriedAmmo = CarriedAmmoMap[EquippedWeapon->GetWeaponType()];//½«½á¹û¸üĞÂµ½Ğ¯´øµ¯Ò©µÄÊıÁ¿£¬Í¬Ê±´¥·¢¸´ÖÆÍ¨Öªº¯Êı£¬¸üĞÂhud
+	}
+
+	Controller = Controller == nullptr ? Cast<ABlasterPlayerController>(Character->Controller) : Controller;
+	if (Controller)
+	{
+		Controller->SetHUDCarriedAmmo(CarriedAmmo);//½«Ğ¯´øµÄÎäÆ÷µ¯Ò©¸üĞÂµ½hud
+	}
+
+	EquippedWeapon->AddAmmo(-ReloadAmount);
 }
 
 void UCombatComponent::TraceUnderCrosshairs(FHitResult& TraceHitResult)//ÒıÓÃ´«µİ£¬»ñÈ¡×·×Ù½á¹û 
@@ -259,7 +391,6 @@ void UCombatComponent::TraceUnderCrosshairs(FHitResult& TraceHitResult)//ÒıÓÃ´«µ
 
 		FVector End = Start + CrosshairWorldDirection * TRACE_LENGTH;
 
-	
 		GetWorld()->LineTraceSingleByChannel(
 			TraceHitResult,
 			Start,
@@ -286,7 +417,7 @@ void UCombatComponent::ServerFire_Implementation(const FVector_NetQuantize& Trac
 void UCombatComponent::MulticastFire_Implementation(const FVector_NetQuantize& TraceHitTarget)//·şÎñÆ÷Ö´ĞĞ¿ª»ğµÄÏà¹ØÂß¼­
 {
 	if (EquippedWeapon == nullptr) return;
-	if (Character)
+	if (Character && CombatState == ECombatState::ECS_Unoccupied)
 	{
 		Character->PlayFireMontage(bAiming);//½ÇÉ«¿ª»ğ¶¯»­
 		EquippedWeapon->Fire(TraceHitTarget);//Ç¹Ğµ¿ª»ğ¶¯»­ÌØĞ§
@@ -297,6 +428,10 @@ void UCombatComponent::EquipWeapon(AWeapon* WeaponToEquip)
 {
 	if (Character == nullptr|| WeaponToEquip == nullptr) return;
 
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->Dropped();//¼ì²é½ÇÉ«Ê°È¡ÎäÆ÷Ê±ÊÇ·ñ×°±¸ÎäÆ÷£¬ÈôÒÑ×°±¸ÔòÒªÏÈ¶ªÆúÎäÆ÷
+	}
 	EquippedWeapon = WeaponToEquip;
 	EquippedWeapon->SetWeaponState(EWeaponState::EWS_Equipped);//ÉèÖÃÎäÆ÷×´Ì¬ÎªÒÑ±»×°±¸
 	const USkeletalMeshSocket* HandSocket = Character->GetMesh()->GetSocketByName(FName("RightHandSocket"));//»ñÈ¡ÊÖ²¿²å²Û
@@ -305,9 +440,34 @@ void UCombatComponent::EquipWeapon(AWeapon* WeaponToEquip)
 		HandSocket->AttachActor(EquippedWeapon, Character->GetMesh());//½«ÎäÆ÷¸½×Åµ½ÊÖ²¿²å²ÛÉÏ
 	}
 	EquippedWeapon->SetOwner(Character);//ÉèÖÃÎäÆ÷µÄÓµÓĞÕßÎª½ÇÉ«
+	EquippedWeapon->SetHUDAmmo();
+
+	if (CarriedAmmoMap.Contains(EquippedWeapon->GetWeaponType()))//¼ì²éÎäÆ÷µ¯Ò©Ó³ÉäÊÇ·ñ°üº¬¶ÔÓ¦µÄÎäÆ÷ÀàĞÍ
+	{
+		CarriedAmmo = CarriedAmmoMap[EquippedWeapon->GetWeaponType()];//½«Ğ¯´øµÄÎäÆ÷µ¯Ò©ÉèÖÃÎªÏàÓ¦ÎäÆ÷Ğ¯´øµÄµ¯Ò©Á¿
+	}
+
+	Controller = Controller == nullptr ? Cast<ABlasterPlayerController>(Character->Controller) : Controller;
+	if (Controller)
+	{
+		Controller->SetHUDCarriedAmmo(CarriedAmmo);//½«Ğ¯´øµÄÎäÆ÷µ¯Ò©¸üĞÂµ½hud
+	}
+
+	if (EquippedWeapon->EquipSound)//²¥·Å×°±¸ÒôĞ§ 
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this,
+			EquippedWeapon->EquipSound,
+			Character->GetActorLocation()
+		);
+	}
+
+	if (EquippedWeapon->IsEmpty())
+	{
+		Reload();
+	}
 
 	Character->GetCharacterMovement()->bOrientRotationToMovement = false;//¹Ø±Õ½«Ğı×ª³¯ÏòÔË¶¯
 	Character->bUseControllerRotationYaw = true;//Ê¹ÓÃ¿ØÖÆÆ÷yawĞı×ª
-	
 }
 

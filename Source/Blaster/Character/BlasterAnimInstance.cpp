@@ -6,15 +6,15 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Blaster/Weapon/Weapon.h"
-
-void UBlasterAnimInstance::NativeInitializeAnimation()
+#include "Blaster/BlasterTypes/CombatState.h"
+void UBlasterAnimInstance::NativeInitializeAnimation()//beginplay
 {
 	Super::NativeInitializeAnimation();
 
 	BlasterCharacter = Cast<ABlasterCharacter>(TryGetPawnOwner());//将拥有此动画实例的Pawn转换为ABlasterCharacter类型，并赋值给BlasterCharacter指针，即绑定角色与动画实例
 }
 
-void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)
+void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)//tick
 {
 	Super::NativeUpdateAnimation(DeltaTime);
 
@@ -71,7 +71,8 @@ void UBlasterAnimInstance::NativeUpdateAnimation(float DeltaTime)
 
 			RightHandRotation = FMath::RInterpTo(RightHandRotation, LookAtRotation, DeltaTime, 30.f);
 		}
-		
-		
 	}
+	bUseFABRIK = BlasterCharacter->GetCombatState() != ECombatState::ECS_Reloading;
+	bUseAimOffsets = BlasterCharacter->GetCombatState() != ECombatState::ECS_Reloading;
+	bTransformRightHand = BlasterCharacter->GetCombatState() != ECombatState::ECS_Reloading;
 }

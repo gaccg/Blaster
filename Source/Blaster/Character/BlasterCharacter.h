@@ -7,6 +7,7 @@
 #include "Blaster/BlasterTypes/TurnInPlace.h"
 #include "Blaster/Interfaces/InteractWithCrosshairsInterface.h"//接口类
 #include "Components/TimelineComponent.h"
+#include "Blaster/BlasterTypes/CombatState.h"
 #include "BlasterCharacter.generated.h"
 
 
@@ -23,6 +24,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;//用来指定复制哪些属性、复制条件，想要使用复制功能必须重写此函数
 	virtual void PostInitializeComponents() override;
 	void PlayFireMontage(bool bAiming);
+	void PlayReloadMontage();
 	void PlayElimMontage();
 	virtual void OnRep_ReplicatedMovement() override;//当actor移动时调用此函数
 	void Elim();
@@ -50,6 +52,7 @@ protected:
 	virtual void Jump() override;
 	void FireButtonPressed();
 	void FireButtonReleased();
+	void ReloadButtonPressed();
 
 	void PlayHitReactMontage();
 	UFUNCTION()
@@ -73,7 +76,7 @@ private:
 	UFUNCTION()
 	void OnRep_OverlappingWeapon(AWeapon* LastWeapon);//复制时自动调用的回调函数,而且此函数不会在服务器服务器中调用,参数只能是被复制变量类型的参数 
 
-	UPROPERTY(VisibleAnywhere)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (AllowPrivateAccess = "true"))
 	class UCombatComponent* Combat;//战斗组件类型变量
 
 	UFUNCTION(Server, Reliable)
@@ -86,9 +89,13 @@ private:
 
 	ETurningInPlace TurningInPlace;//转身枚举
 	void TurnInPlace(float DeltaTime);//计算转身方向
-
+	 
+	//动画片段
 	UPROPERTY(EditAnywhere, Category = Combat)
 	class UAnimMontage* FireWeaponMontage;
+
+	UPROPERTY(EditAnywhere, Category = Combat)
+	UAnimMontage* ReloadMontage;
 
 	UPROPERTY(EditAnywhere, Category = Combat)
 	UAnimMontage* HitReactMontage;
@@ -174,4 +181,5 @@ public:
 	FORCEINLINE bool IsElimmed() const { return bElimmed; }
 	FORCEINLINE float GetHealth() const{ return Health; }
 	FORCEINLINE float GetMaxHealth() const{ return MaxHealth; }
+	ECombatState GetCombatState() const;
 };
