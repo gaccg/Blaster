@@ -270,6 +270,7 @@ void UCombatComponent::InitializeCarriedAmmo()
 	/*Add(Key, Value)：插入键值对；若键已存在，覆盖旧值并返回false，否则返回true。
 	Emplace(KeyArgs..., ValueArgs...)：直接构造元素（避免拷贝）；若键已存在，不修改并返回false，否则返回true（更高效）。
 	AddUnique(Key, Value)：仅当键不存在时插入，存在则返回false（不覆盖）。*/
+	CarriedAmmoMap.Emplace(EWeaponTypes::EWT_RocketLauncer, StartingRocketAmmo);
 }
 
 void UCombatComponent::OnRep_CombatState()

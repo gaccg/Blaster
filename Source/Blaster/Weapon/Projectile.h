@@ -24,12 +24,20 @@ protected:
 	UPROPERTY(EditAnywhere)
 	float Damage = 20.f;//默认伤害
 
+	UPROPERTY(EditAnywhere)
+	UParticleSystem* ImpactParticles;//粒子变量，用来存储子弹命中时的粒子特效
+
+	UPROPERTY(EditAnywhere)
+	class USoundCue* ImpactSound;//声音变量，用来存储子弹命中时的音效
+
+	UPROPERTY(EditAnywhere)
+	class UBoxComponent* CollisionBox;
+
 	UFUNCTION()
 	virtual void OnHit(UPrimitiveComponent* HitComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 private:
 
-	UPROPERTY(EditAnywhere)
-	class UBoxComponent* CollisionBox;
+	
 
 	UPROPERTY(VisibleAnywhere)
 	class UProjectileMovementComponent* ProjectileMovementComponent;//创建一个抛射物运动组件的变量
@@ -40,11 +48,6 @@ private:
 	UPROPERTY()
 	class UParticleSystemComponent* TracerComponent;
 
-	UPROPERTY(EditAnywhere)
-	UParticleSystem* ImpactParticles;//粒子变量，用来存储子弹命中时的粒子特效
-
-	UPROPERTY(EditAnywhere)
-	class USoundCue* ImpactSound;//声音变量，用来存储子弹命中时的音效
 
 	
 

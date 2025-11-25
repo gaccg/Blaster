@@ -7,7 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "Blaster/PlayerState/BlasterPlayerState.h"
-
+#include "Blaster/GameState/BlasterGameState.h"
 namespace MatchState
 {
 	const FName Cooldown = FName("Cooldown");
@@ -58,6 +58,14 @@ void ABlasterGameMode::Tick(float DeltaTime)
 			SetMatchState(MatchState::Cooldown);
 		}
 	}
+	else if (MatchState == MatchState::Cooldown)
+	{
+		CountdownTime = CooldownTime + WarmupTime + MatchTime - GetWorld()->GetTimeSeconds() + LevelStartingTime;
+		if (CountdownTime <= 0.f)
+		{
+			RestartGame();//注意，这个功能需要打包项目才可以生效
+		}
+	}
 }
 
 void ABlasterGameMode::PlayerEliminated(ABlasterCharacter* ElimmedCharacter, ABlasterPlayerController* VictimController, ABlasterPlayerController* AttackerController)
@@ -65,10 +73,13 @@ void ABlasterGameMode::PlayerEliminated(ABlasterCharacter* ElimmedCharacter, ABl
 	ABlasterPlayerState* AttackerPlayerState = AttackerController ? Cast<ABlasterPlayerState>(AttackerController->PlayerState) : nullptr;
 	ABlasterPlayerState* VictimPlayerState = VictimController ? Cast<ABlasterPlayerState>(VictimController->PlayerState) : nullptr;
 
-	if (AttackerPlayerState && VictimPlayerState && AttackerPlayerState != VictimPlayerState)//有攻击者，有受害者，且攻击者不是受害者
+	ABlasterGameState* BlsterGameState = GetGameState<ABlasterGameState>();
+
+	if (AttackerPlayerState && VictimPlayerState && AttackerPlayerState != VictimPlayerState )//有攻击者，有受害者，且攻击者不是受害者
 	{
 		AttackerPlayerState->AddToScore(1.f);//攻击者增加得分
-		
+
+		BlsterGameState->UpdateTopScore(AttackerPlayerState);
 	}
 	if (VictimPlayerState)
 	{

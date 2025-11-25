@@ -20,6 +20,7 @@ public:
 	
 	ABlasterCharacter();
 	virtual void Tick(float DeltaTime) override;
+	void RotateInPlace(float DeltaTime);
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;//用来注册复制哪些属性、复制条件，想要使用复制功能必须重写此函数
 	virtual void PostInitializeComponents() override;
@@ -31,6 +32,9 @@ public:
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastElim();
 	virtual void Destroyed() override;
+
+	UPROPERTY(Replicated)
+	bool bDisableGameplay = false;
 protected:
 	
 	virtual void BeginPlay() override;
@@ -182,4 +186,6 @@ public:
 	FORCEINLINE float GetHealth() const{ return Health; }
 	FORCEINLINE float GetMaxHealth() const{ return MaxHealth; }
 	ECombatState GetCombatState() const;
+	FORCEINLINE UCombatComponent* GetCombat() const { return Combat; }
+	FORCEINLINE bool GetDisableGameplay() const { return bDisableGameplay; }
 };

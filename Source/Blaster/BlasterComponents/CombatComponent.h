@@ -26,6 +26,7 @@ public:
 	void Reload();
 	UFUNCTION(BlueprintCallable)
 	void FinishReloading();
+	void FireButtonPressed(bool bPressed);
 protected:
 	// Called when the game starts
 	virtual void BeginPlay() override;
@@ -36,8 +37,6 @@ protected:
 
 	UFUNCTION()
 	void OnRep_EquippedWeapon();
-
-	void FireButtonPressed(bool bPressed);
 
 	void Fire();
 
@@ -120,7 +119,10 @@ private:
 	TMap<EWeaponTypes, int32> CarriedAmmoMap;//映射，根据武器类型选择弹药类型。注意，映射结构不支持变量复制
 
 	UPROPERTY(EditAnywhere)
-	int32 StartingARAmmo = 30;
+	int32 StartingARAmmo = 30;//携带步枪弹药量
+
+	UPROPERTY(EditAnywhere)
+	int32 StartingRocketAmmo = 0;//携带火箭弹弹药量
 
 	void InitializeCarriedAmmo();
 
